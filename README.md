@@ -48,9 +48,9 @@ Bilgi Güvenliği ve Kriptoloji dersi (Dr. Hakan AYDIN) — KTÜ Of Teknoloji Fa
 - **Rapor:** Kapak, 1. Giriş, 2. Sistem Mimarisi, 3. Güvenli Mod Akışı, 9. Görev Dağılımı, raporun birleştirilmesi
 
 ### Yunus Özkan (445873) — Kütüphanesiz AES-128, İstemci Arayüzü
-- [ ] **Kütüphanesiz AES-128:** S-box / ters S-box, `SubBytes`, `ShiftRows`, `MixColumns` (GF(2⁸) çarpımı), `AddRoundKey`, anahtar genişletme (11 tur anahtarı), 10 tur, şifre çözme (ters dönüşümler)
-- [ ] Çalışma modu (CBC + rastgele IV) ve PKCS#7 padding
-- [ ] FIPS-197 test vektörleri ile doğrulama (birim testleri)
+- [x] **Kütüphanesiz AES-128:** S-box / ters S-box, `SubBytes`, `ShiftRows`, `MixColumns` (GF(2⁸) çarpımı), `AddRoundKey`, anahtar genişletme (11 tur anahtarı), 10 tur, şifre çözme (ters dönüşümler)
+- [x] Çalışma modu (CBC + rastgele IV) ve PKCS#7 padding
+- [x] FIPS-197 test vektörleri ile doğrulama (birim testleri) — `tests/test_aes_manual.py`
 - [ ] Aynı girdi için **manuel AES ile kütüphaneli AES çıktısının karşılaştırılması**; farkların (padding, çalışma modu, IV) açıklanması
 - [ ] İstemci arayüzü (GUI): sunucu IP/port, mod seçimi (güvensiz/güvenli), anahtar dağıtım yöntemi seçimi, metin gönderme, PDF seçip gönderme, gelen mesajlar ve dosyalar listesi
 - [ ] GUI ayrı bir bileşen olacak; ağ katmanını dışarıdan çağıracak (iş mantığı GUI içine yazılmayacak)
