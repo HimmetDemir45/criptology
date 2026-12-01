@@ -1,2 +1,3 @@
 cryptography>=42.0   # Kütüphaneli AES, RSA, DH, ECDH
 PyQt6>=6.6           # İstemci arayüzü
+kyber-py>=1.0       # Kyber (ML-KEM-768), saf Python
