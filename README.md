@@ -57,13 +57,13 @@ Bilgi Güvenliği ve Kriptoloji dersi (Dr. Hakan AYDIN) — KTÜ Of Teknoloji Fa
 - **Rapor:** 5. Manuel AES
 
 ### Gürkan Kaya (445892) — Anahtar Dağıtım, Ölçümler, Wireshark
-- [ ] Ortak bir `KeyExchange` arayüzü ve 4 uygulaması: **RSA-2048**, **DH-2048**, **ECDH**, **ML-KEM-768 (Kyber)**
-- [ ] Her yöntemin sonunda 16 byte'lık AES-128 anahtarının iki tarafta da aynı çıktığının doğrulanması (DH/ECDH/Kyber için ortak sırdan HKDF/SHA-256 ile türetme)
-- [ ] Ölçüm betiği — her yöntem için **10 ölçümün ortalaması**:
+- [x] Ortak bir `KeyExchange` arayüzü ve 4 uygulaması: **RSA-2048**, **DH-2048**, **ECDH**, **ML-KEM-768 (Kyber)**
+- [x] Her yöntemin sonunda 16 byte'lık AES-128 anahtarının iki tarafta da aynı çıktığının doğrulanması (DH/ECDH/Kyber için ortak sırdan HKDF/SHA-256 ile türetme)
+- [x] Ölçüm betiği — her yöntem için **10 ölçümün ortalaması**:
   1. anahtar üretme süresi (ms)
   2. anahtar değişimi süresi (ms)
   3. anahtar değişimi sırasında ağa giden paket boyutu (byte)
-- [ ] Sonuç tablosu ve yorumu, kuantum dayanıklılığı paragrafı
+- [x] Sonuç tablosu ve yorumu, kuantum dayanıklılığı paragrafı (`docs/olcum_sonuclari.md`)
 - [ ] Wireshark yakalamaları: **en az iki bilgisayarda** (sunucu tarafı ve istemci tarafı), her mod için en az bir `.pcapng`
 - [ ] Ekran görüntüleri: güvensiz modda metnin açıkça okunduğu, güvenli modda okunamadığı paketler
 - **Rapor:** 4. Anahtar Dağıtım Yöntemleri, 6. Wireshark Analizi
@@ -81,9 +81,9 @@ Slaytlara göre klasik yöntemler de kodlanıp repoya eklenecek. Öneri dağıl�
 
 | Himmet Demir         | Yunus Özkan        | Gürkan Kaya            |
 |----------------------|--------------------|------------------------|
-| Caesar ✅            | Vigenère           | Affine                 |
-| Substitution ✅      | Hill               | Rail Fence             |
-| Playfair ✅          | Polybius           | Columnar Transposition |
+| Caesar ✅            | Vigenère           | Affine ✅              |
+| Substitution ✅      | Hill               | Rail Fence ✅          |
+| Playfair ✅          | Polybius           | Columnar Transposition ✅ |
 
 ---
 
@@ -192,7 +192,15 @@ netsh advfirewall firewall add rule name="Kriptoloji Sunucu" dir=in action=allow
 python -m unittest -v
 ```
 
-Sunucu ve iki istemciyi aynı bilgisayarda başlatıp güvensiz, güvenli ve karma modda metin ve dosya aktarımını, ACK akışını, dolu sunucuyu ve hatalı yöntem seçimini test eder. Gerçek anahtar dağıtım yöntemleri eklenene kadar güvenli mod testleri yalnızca test amaçlı bir yöntem (`test-plain`) kullanır.
+Sunucu ve iki istemciyi aynı bilgisayarda başlatıp güvensiz, güvenli ve karma modda metin ve dosya aktarımını, ACK akışını, dolu sunucuyu ve hatalı yöntem seçimini test eder. Anahtar dağıtım yöntemlerinin (RSA, DH, ECDH, Kyber) testleri `tests/test_key_exchange.py` içindedir.
 
 ### Wireshark
 Filtre: `tcp.port == 5000`. Güvensiz modda metin ve PDF içeriği paketlerde açıkça görünür; güvenli modda veri kısmı AES ile şifreli olduğu için okunamaz.
+
+### Anahtar dağıtım ölçümleri
+
+```bash
+python -m benchmarks.measure_key_exchange --runs 10 --output docs/olcum_sonuclari.md
+```
+
+Her yöntem için anahtar üretme süresi, anahtar değişimi süresi ve ağa giden çerçeve boyutu ölçülür; sonuçlar `docs/olcum_sonuclari.md` dosyasındadır.
