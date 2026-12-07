@@ -8,6 +8,7 @@ için "anahtar" PlainCipher'dır, yani veri olduğu gibi iletilir.
 
 from __future__ import annotations
 
+import csv
 import json
 import os
 import socket
@@ -59,12 +60,15 @@ class Server:
         save_dir: str = config.SERVER_SAVE_DIR,
         aes_impl: str = "lib",
         log: Callable[[str], None] = _log_to_console,
+        stats_file: str | None = None,
     ):
         self.host = host
         self.port = port
         self.save_dir = save_dir
         self.aes_impl = aes_impl
         self.log = log
+        self.stats_file = stats_file  # Verilirse her anahtar değişiminin ölçümü CSV'ye eklenir
+        self._stats_lock = threading.Lock()
         self._sessions: list[ClientSession] = []
         self._lock = threading.Lock()
         self._next_id = 1
@@ -147,7 +151,9 @@ class Server:
             self._handshake(session)
             self._notify_peer(session, f"{session.name} bağlandı", "peer_joined")
             self._receive_loop(session)
-        except ConnectionClosed:
+        except (ConnectionClosed, ConnectionResetError, ConnectionAbortedError):
+            # İstemci kapandı. Windows'ta okunmamış veri varken kapanan soket
+            # bağlantıyı sıfırlar (WinError 10053/10054); bu da normal ayrılmadır.
             pass
         except (ProtocolError, ValueError, KeyError, OSError, socket.timeout) as exc:
             self.log(f"{session} hata: {exc}")
@@ -200,29 +206,63 @@ class Server:
         conn = session.conn
         kx = get_method(session.method)
 
-        started = time.perf_counter()
-        first = Message(MessageType.KX_SERVER, {"method": kx.name}, kx.server_start())
-        sent = conn.send(first)
+        t0 = time.perf_counter()
+        server_value = kx.server_start()   # anahtar üretme
+        t1 = time.perf_counter()
+        sent = conn.send(Message(MessageType.KX_SERVER, {"method": kx.name}, server_value))
 
         reply = conn.recv()
         if reply.type != MessageType.KX_CLIENT:
             raise ProtocolError(f"KX_CLIENT bekleniyordu, {reply.type.value} geldi")
         key = kx.server_finish(reply.payload)
-        elapsed_ms = (time.perf_counter() - started) * 1000
+        t2 = time.perf_counter()
 
         session.cipher = create_cipher(key, self.aes_impl)
         session.kx_stats = {
             "method": kx.name,
-            "exchange_ms": round(elapsed_ms, 3),
+            "keygen_ms": round((t1 - t0) * 1000, 3),
+            # Gönderimden anahtarın elde edilmesine kadar: ağ gidiş-dönüşü + istemcinin
+            # cevabı hazırlaması + sunucunun anahtarı çıkarması
+            "exchange_ms": round((t2 - t1) * 1000, 3),
+            "total_ms": round((t2 - t0) * 1000, 3),
             "bytes_server_to_client": sent,
             "bytes_client_to_server": reply.wire_size,
             "bytes_total": sent + reply.wire_size,
         }
         conn.send(Message(MessageType.KX_DONE, session.kx_stats))
+        self._record_stats(session)
+        stats = session.kx_stats
         self.log(
-            f"{session}: {kx.name} ile AES anahtarı paylaşıldı "
-            f"({elapsed_ms:.2f} ms, {sent + reply.wire_size} byte)"
+            f"{session}: {kx.name} ile AES anahtarı paylaşıldı (üretme {stats['keygen_ms']:.2f} ms, "
+            f"değişim {stats['exchange_ms']:.2f} ms, {stats['bytes_total']} byte)"
         )
+
+    STATS_FIELDS = (
+        "zaman", "istemci", "ip", "method", "aes", "keygen_ms", "exchange_ms", "total_ms",
+        "bytes_server_to_client", "bytes_client_to_server", "bytes_total",
+    )
+
+    def _record_stats(self, session: ClientSession) -> None:
+        if not self.stats_file:
+            return
+        row = {
+            "zaman": datetime.now().isoformat(timespec="seconds"),
+            "istemci": session.name,
+            "ip": session.address[0],
+            "aes": self.aes_impl,
+            **session.kx_stats,
+        }
+        with self._stats_lock:
+            try:
+                new_file = not os.path.exists(self.stats_file) or os.path.getsize(self.stats_file) == 0
+                with open(self.stats_file, "a", newline="", encoding="utf-8") as f:
+                    writer = csv.DictWriter(f, fieldnames=self.STATS_FIELDS)
+                    if new_file:
+                        writer.writeheader()
+                    writer.writerow(row)
+            except OSError as exc:
+                # Ölçüm dosyasına yazılamaması (ör. Excel'de açık) bağlantıyı düşürmemeli
+                self.log(f"UYARI: ölçüm dosyasına yazılamadı: {exc}")
 
     # ------------------------------------------------------------------ mesaj işleme
 

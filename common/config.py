@@ -13,6 +13,7 @@ HANDSHAKE_TIMEOUT = 30     # Saniye; anahtar değişimi bu sürede bitmezse bağ
 MAX_CLIENTS = 2
 
 SERVER_SAVE_DIR = "server_received"
+SERVER_STATS_FILE = "server_kx_olcumleri.csv"  # Anahtar değişimi ölçümleri
 CLIENT_DOWNLOAD_DIR = "received"
 
 ENCODING = "utf-8"

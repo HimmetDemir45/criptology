@@ -8,3 +8,6 @@ venv/
 # Çalışırken oluşan klasörler
 received/
 server_received/
+
+# Sunucunun anahtar değişimi ölçümleri (özeti docs/ altına alınır)
+server_kx_olcumleri.csv
