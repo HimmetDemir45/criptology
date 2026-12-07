@@ -15,7 +15,7 @@ import os
 
 from client.network import ChatClient, ClientListener
 from common import config
-from common.protocol import Mode
+from common.protocol import Mode, ProtocolError
 from crypto import AES_IMPLEMENTATIONS
 
 
@@ -56,7 +56,10 @@ def main() -> None:
 
     client = ChatClient(args.host, args.port, args.name, Mode(args.mode), args.method,
                         ConsoleListener(), args.download_dir, args.aes)
-    client.connect()
+    try:
+        client.connect()
+    except (OSError, KeyError, ValueError, ProtocolError) as exc:  # ConnectionError, OSError'ın alt sınıfıdır
+        raise SystemExit(f"Bağlanılamadı: {exc}")
     print(f"Bağlandı (id={client.client_id}, mod={client.mode.value}). Karşı istemci: {client.peer or 'henüz yok'}")
     if client.kx_stats:
         print(f"Anahtar değişimi: {client.kx_stats}")
