@@ -43,7 +43,9 @@ Bilgi Güvenliği ve Kriptoloji dersi (Dr. Hakan AYDIN) — KTÜ Of Teknoloji Fa
 - [x] İstemci ağ katmanı (bağlanma, gönderme, alma) — GUI'den bağımsız bir sınıf (+ test için komut satırı istemcisi)
 - [x] PDF dosyasını parçalara bölme ve karşı tarafta birleştirme
 - [x] Güvensiz / güvenli mod geçişi
-- [ ] Modüllerin birleştirilmesi (AES + anahtar dağıtım + GUI), iki bilgisayarda uçtan uca test
+- [x] Modüllerin birleştirilmesi (kütüphanesiz AES + anahtar dağıtım yöntemleri) ve entegrasyon testleri (`tests/test_integration.py`)
+- [x] Sunucunun her anahtar değişimini (ağ dahil) CSV'ye kaydetmesi ve özet tablo (`server/stats.py`)
+- [ ] Arayüzle birleştirme ve iki bilgisayarda uçtan uca deneme
 - [x] README'nin kurulum ve çalıştırma bölümü
 - **Rapor:** Kapak, 1. Giriş, 2. Sistem Mimarisi, 3. Güvenli Mod Akışı, 9. Görev Dağılımı, raporun birleştirilmesi
 
@@ -148,6 +150,8 @@ criptology/
 pip install -r requirements.txt
 ```
 
+> `kyber-py` kurulu değilse sunucu ve istemci yine çalışır ama **Kyber yöntemi kullanılamaz**; sunucu açılışta bunu uyarı olarak yazar. Sunumda kullanılacak her bilgisayarda bağımlılıkların kurulu olduğundan emin olun.
+
 ### Hangi bilgisayarda ne çalışır?
 
 | Bilgisayar     | Program                    | Komut                                   |
@@ -164,7 +168,8 @@ Komutlar reponun kök klasöründe çalıştırılır. Sunucu açılınca istemc
 python -m server --port 5000 --aes lib
 ```
 
-- `--aes lib|manual`: güvenli modda kütüphaneli veya kütüphanesiz AES kullanılır (iki taraf da aynısını seçmeli).
+- `--aes lib|manual`: güvenli modda kütüphaneli veya kütüphanesiz AES kullanılır. İki gerçekleme aynı biçimi (IV + AES-128-CBC, PKCS#7) kullandığı için sunucu ve istemciler farklı seçse de haberleşebilir.
+- `--stats-file`: her anahtar değişiminin ölçümü bu CSV'ye eklenir (varsayılan `server_kx_olcumleri.csv`, `""` verilirse yazılmaz).
 - Gelen dosyalar `server_received/<istemci adı>/` altına kaydedilir.
 
 ### İstemci (komut satırı)
@@ -176,7 +181,6 @@ python -m client.cli --host 192.168.1.10 --name Ali --mode secure --method rsa
 
 - `--mode insecure|secure`, `--method rsa|dh|ecdh|kyber` (güvenli mod için).
 - Yazılan her satır metin olarak gider. `/dosya C:/Belgeler/rapor.pdf` dosya gönderir, `/cik` çıkar.
-apor.pdf` dosya gönderir, `/cik` çıkar.
 - Gelen dosyalar `received/` klasörüne kaydedilir.
 
 ### Güvenlik Duvarı (Windows)
@@ -192,7 +196,7 @@ netsh advfirewall firewall add rule name="Kriptoloji Sunucu" dir=in action=allow
 python -m unittest -v
 ```
 
-Sunucu ve iki istemciyi aynı bilgisayarda başlatıp güvensiz, güvenli ve karma modda metin ve dosya aktarımını, ACK akışını, dolu sunucuyu ve hatalı yöntem seçimini test eder. Anahtar dağıtım yöntemlerinin (RSA, DH, ECDH, Kyber) testleri `tests/test_key_exchange.py` içindedir.
+Sunucu ve iki istemciyi aynı bilgisayarda başlatıp güvensiz, güvenli ve karma modda metin ve dosya aktarımını, ACK akışını, dolu sunucuyu ve hatalı yöntem seçimini test eder. Anahtar dağıtım yöntemlerinin (RSA, DH, ECDH, Kyber) testleri `tests/test_key_exchange.py`, kütüphanesiz AES'in gerçek yöntemlerle sunucu-istemci üzerinden denendiği entegrasyon testleri `tests/test_integration.py` içindedir.
 
 ### Wireshark
 Filtre: `tcp.port == 5000`. Güvensiz modda metin ve PDF içeriği paketlerde açıkça görünür; güvenli modda veri kısmı AES ile şifreli olduğu için okunamaz.
@@ -204,3 +208,13 @@ python -m benchmarks.measure_key_exchange --runs 10 --output docs/olcum_sonuclar
 ```
 
 Her yöntem için anahtar üretme süresi, anahtar değişimi süresi ve ağa giden çerçeve boyutu ölçülür; sonuçlar `docs/olcum_sonuclari.md` dosyasındadır.
+
+#### İki bilgisayarda ölçüm (rapordaki nihai tablo için)
+
+Yukarıdaki ölçüm tek bilgisayarda, ağ olmadan alınır. Ağ dahil ölçüm için sunucu her bağlantıyı `server_kx_olcumleri.csv` dosyasına kaydeder. Sunucu bir bilgisayarda çalışırken diğer bilgisayardan her yöntemle 10 kez bağlanıp çıkın, ardından sunucu bilgisayarında:
+
+```bash
+python -m server.stats server_kx_olcumleri.csv --last 10 --output docs/olcum_iki_bilgisayar.md
+```
+
+Buradaki "anahtar değişimi" süresi ağ gidiş-dönüşünü de içerir.

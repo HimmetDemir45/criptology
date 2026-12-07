@@ -5,7 +5,7 @@ import socket
 
 from common import config
 from crypto import AES_IMPLEMENTATIONS
-from crypto.key_exchange import available_methods
+from crypto.key_exchange import available_methods, unavailable_methods
 from server.server import Server
 
 
@@ -26,11 +26,17 @@ def main() -> None:
                         help="Güvenli modda kullanılacak AES gerçeklemesi")
     parser.add_argument("--save-dir", default=config.SERVER_SAVE_DIR,
                         help="Gelen dosyaların kaydedileceği klasör")
+    parser.add_argument("--stats-file", default=config.SERVER_STATS_FILE,
+                        help="Anahtar değişimi ölçümlerinin ekleneceği CSV dosyası (\"\" verilirse yazılmaz)")
     args = parser.parse_args()
 
     print("İstemciler bu adreslerden birine bağlanabilir:", ", ".join(local_addresses()))
     print("Kullanılabilir anahtar dağıtım yöntemleri:", ", ".join(available_methods()) or "henüz yok")
-    Server(args.host, args.port, args.save_dir, args.aes).serve_forever()
+    for name, reason in unavailable_methods().items():
+        print(f"UYARI: {name} kullanılamıyor: {reason}")
+    if args.stats_file:
+        print(f"Anahtar değişimi ölçümleri {args.stats_file} dosyasına eklenecek")
+    Server(args.host, args.port, args.save_dir, args.aes, stats_file=args.stats_file or None).serve_forever()
 
 
 if __name__ == "__main__":
