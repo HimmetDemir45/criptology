@@ -1,11 +1,9 @@
-"""PyQt istemci arayüzü — Yunus Özkan.
+"""PyQt6 istemci arayüzü — Yunus Özkan.
 
-Arayüz yalnızca client.network.ChatClient'ı kullanmalı, ağ/şifreleme mantığı
-buraya yazılmamalıdır. Önerilen yapı:
+Çalıştırma (reponun kök klasöründe): python -m client.gui
 
-- ClientListener'dan türeyen ve olayları Qt sinyallerine çeviren bir köprü sınıfı
-  (olaylar arka plan thread'inden gelir; arayüz sadece ana thread'de güncellenir).
-- connect() ve send_file() çağrıları QThread / threading ile arka planda.
-- Bağlantı formu: sunucu IP/port, ad, mod (güvensiz/güvenli), yöntem seçimi
-  (crypto.key_exchange.available_methods()), AES gerçeklemesi (lib/manual).
+Arayüz üç parçadır; ağ ve şifreleme mantığı burada değil, client.network.ChatClient'tadır:
+- session.py: ChatClient'ı arka plan thread'lerinde çağırır, olaylarını Qt sinyallerine çevirir.
+- window.py:  pencere, bağlantı formu, mesaj ve dosya listeleri. Yalnızca sinyalleri dinler.
+- __main__.py: uygulamayı başlatır.
 """
