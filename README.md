@@ -53,10 +53,10 @@ Bilgi Güvenliği ve Kriptoloji dersi (Dr. Hakan AYDIN) — KTÜ Of Teknoloji Fa
 - [x] **Kütüphanesiz AES-128:** S-box / ters S-box, `SubBytes`, `ShiftRows`, `MixColumns` (GF(2⁸) çarpımı), `AddRoundKey`, anahtar genişletme (11 tur anahtarı), 10 tur, şifre çözme (ters dönüşümler)
 - [x] Çalışma modu (CBC + rastgele IV) ve PKCS#7 padding
 - [x] FIPS-197 test vektörleri ile doğrulama (birim testleri) — `tests/test_aes_manual.py`
-- [ ] Aynı girdi için **manuel AES ile kütüphaneli AES çıktısının karşılaştırılması**; farkların (padding, çalışma modu, IV) açıklanması
-- [ ] İstemci arayüzü (GUI): sunucu IP/port, mod seçimi (güvensiz/güvenli), anahtar dağıtım yöntemi seçimi, metin gönderme, PDF seçip gönderme, gelen mesajlar ve dosyalar listesi
-- [ ] GUI ayrı bir bileşen olacak; ağ katmanını dışarıdan çağıracak (iş mantığı GUI içine yazılmayacak)
-- **Rapor:** 5. Manuel AES
+- [x] Aynı girdi için **manuel AES ile kütüphaneli AES çıktısının karşılaştırılması**; farkların (padding, çalışma modu, IV) açıklanması — `benchmarks/compare_aes.py`, `docs/manuel_aes.md`
+- [x] İstemci arayüzü (GUI): sunucu IP/port, mod seçimi (güvensiz/güvenli), anahtar dağıtım yöntemi seçimi, metin gönderme, PDF seçip gönderme, gelen mesajlar ve dosyalar listesi
+- [x] GUI ayrı bir bileşen; ağ katmanını dışarıdan çağırır (iş mantığı GUI içinde değil) — `client/gui/`
+- **Rapor:** 5. Manuel AES (taslak: `docs/manuel_aes.md`)
 
 ### Gürkan Kaya (445892) — Anahtar Dağıtım, Ölçümler, Wireshark
 - [x] Ortak bir `KeyExchange` arayüzü ve 4 uygulaması: **RSA-2048**, **DH-2048**, **ECDH**, **ML-KEM-768 (Kyber)**
@@ -83,9 +83,9 @@ Slaytlara göre klasik yöntemler de kodlanıp repoya eklenecek. Öneri dağıl�
 
 | Himmet Demir         | Yunus Özkan        | Gürkan Kaya            |
 |----------------------|--------------------|------------------------|
-| Caesar ✅            | Vigenère           | Affine ✅              |
-| Substitution ✅      | Hill               | Rail Fence ✅          |
-| Playfair ✅          | Polybius           | Columnar Transposition ✅ |
+| Caesar ✅            | Vigenère ✅        | Affine ✅              |
+| Substitution ✅      | Hill ✅            | Rail Fence ✅          |
+| Playfair ✅          | Polybius ✅        | Columnar Transposition ✅ |
 
 ---
 
@@ -157,10 +157,10 @@ pip install -r requirements.txt
 | Bilgisayar     | Program                    | Komut                                   |
 |----------------|----------------------------|-----------------------------------------|
 | Bilgisayar 1   | Sunucu                     | `python -m server`                      |
-| Bilgisayar 2   | İstemci 1                  | `python -m client.cli --host <sunucu IP> --name Ali` |
-| Bilgisayar 2/3 | İstemci 2                  | `python -m client.cli --host <sunucu IP> --name Veli` |
+| Bilgisayar 2   | İstemci 1                  | `python -m client.gui`                  |
+| Bilgisayar 2/3 | İstemci 2                  | `python -m client.gui`                  |
 
-Komutlar reponun kök klasöründe çalıştırılır. Sunucu açılınca istemcilerin bağlanacağı IP adreslerini ekrana yazar. PyQt arayüzü hazır olunca komut satırı istemcisinin yerini alacak.
+Komutlar reponun kök klasöründe çalıştırılır. Sunucu açılınca istemcilerin bağlanacağı IP adreslerini ekrana yazar. Arayüz yerine komut satırı istemcisi de kullanılabilir.
 
 ### Sunucu
 
@@ -171,6 +171,16 @@ python -m server --port 5000 --aes lib
 - `--aes lib|manual`: güvenli modda kütüphaneli veya kütüphanesiz AES kullanılır. İki gerçekleme aynı biçimi (IV + AES-128-CBC, PKCS#7) kullandığı için sunucu ve istemciler farklı seçse de haberleşebilir.
 - `--stats-file`: her anahtar değişiminin ölçümü bu CSV'ye eklenir (varsayılan `server_kx_olcumleri.csv`, `""` verilirse yazılmaz).
 - Gelen dosyalar `server_received/<istemci adı>/` altına kaydedilir.
+
+### İstemci (arayüz)
+
+```bash
+python -m client.gui
+```
+
+- Sunucu IP, port ve adınızı yazıp modu seçin. Güvenli modda anahtar dağıtım yöntemi ve AES gerçeklemesi de seçilir, sonra **Bağlan**'a basılır.
+- Mesajın yanındaki ✓ işareti ve dosyadaki "Teslim edildi" durumu, karşı istemcinin veriyi aldığını (`ACK`) gösterir.
+- Gelen dosyalar `received/` klasörüne kaydedilir (`--download-dir` ile değiştirilebilir).
 
 ### İstemci (komut satırı)
 
@@ -196,10 +206,18 @@ netsh advfirewall firewall add rule name="Kriptoloji Sunucu" dir=in action=allow
 python -m unittest -v
 ```
 
-Sunucu ve iki istemciyi aynı bilgisayarda başlatıp güvensiz, güvenli ve karma modda metin ve dosya aktarımını, ACK akışını, dolu sunucuyu ve hatalı yöntem seçimini test eder. Anahtar dağıtım yöntemlerinin (RSA, DH, ECDH, Kyber) testleri `tests/test_key_exchange.py`, kütüphanesiz AES'in gerçek yöntemlerle sunucu-istemci üzerinden denendiği entegrasyon testleri `tests/test_integration.py` içindedir.
+Sunucu ve iki istemciyi aynı bilgisayarda başlatıp güvensiz, güvenli ve karma modda metin ve dosya aktarımını, ACK akışını, dolu sunucuyu ve hatalı yöntem seçimini test eder. Anahtar dağıtım yöntemlerinin (RSA, DH, ECDH, Kyber) testleri `tests/test_key_exchange.py`, kütüphanesiz AES'in gerçek yöntemlerle sunucu-istemci üzerinden denendiği entegrasyon testleri `tests/test_integration.py`, arayüz testleri `tests/test_gui.py` içindedir.
 
 ### Wireshark
 Filtre: `tcp.port == 5000`. Güvensiz modda metin ve PDF içeriği paketlerde açıkça görünür; güvenli modda veri kısmı AES ile şifreli olduğu için okunamaz.
+
+### Manuel ve kütüphaneli AES karşılaştırması
+
+```bash
+python -m benchmarks.compare_aes --runs 10
+```
+
+Aynı anahtar ve IV ile iki gerçeklemenin çıktısını ve sürelerini karşılaştırır; sonuçların yorumu `docs/manuel_aes.md` dosyasındadır.
 
 ### Anahtar dağıtım ölçümleri
 
